@@ -1,0 +1,42 @@
+#ifndef __TEMP_RTC_I2C_H__
+#define __TEMP_RTC_I2C_H__
+
+
+#define ADDR_R  0xA3
+#define ADDR_W 0xA2
+
+#define TEMP_ADDR_R  0x99
+#define TEMP_ADDR_W 0x98
+
+#define REG_S        0x02
+#define REG_MIN     0x03
+#define REG_H        0x04
+#define REG_D         0x05
+#define REG_MOTH  0x07
+#define REG_Y        0x08
+
+#define TEMP_H  0x00
+#define TEMP_L   0x10
+
+struct RTC_Time
+{
+	unsigned char year;
+	unsigned char month;
+	unsigned char date;
+
+	unsigned char hour;
+	unsigned char minute;
+	unsigned char second;
+};
+
+struct TEMP
+{
+	char temp_h;
+	unsigned char temp_l;
+	double temp;
+};
+
+extern int HM8563_read(struct RTC_Time *rtc_time);
+extern int HM8563_write(struct RTC_Time *rtc_time);
+#endif/*__STANDARD_I2C_H__*/
+

@@ -1,0 +1,8 @@
+1、打开tftpd64.exe
+2、ping网口确认网络连接正常（设备网口1为192.168.1.33，网口2为192.168.2.33）
+3、通过telnet或串口连接到设备（MOBA或secureCRT）
+4、进入目录/sata（指令cd /sata）
+5、杀死当前正在运行的应用程序线程（kill 909（线程号，具体可通过ps指令查看））
+6、通过tftp导入应用程序（tftp -g -r can_record_app_cj2412 192.168.1.11）（tftp -g -r can_record_app 192.168.1.11）(ip为PC端ip，需要与设备在同一网段)
+7、确认can_record_app是否有权限（chmod +x can_record_app）
+8、重启设备更改生效
