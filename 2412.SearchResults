@@ -1,0 +1,4 @@
+---- time_recv_error Matches (3 in 3 files) ----
+error_inquire_send in local_bus.c : 	if(device_err.time_recv_error)	//时间获取故障
+DEVICE_ERROR in local_bus.h : 	unsigned char time_recv_error;
+main in main.c : 	device_err.time_recv_error = HM8563_read(&rtc_time); 

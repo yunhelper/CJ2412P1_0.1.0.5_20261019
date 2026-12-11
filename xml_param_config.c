@@ -6,10 +6,10 @@
 
 void * read_xml(struct IP_INFO *info)
 {
-	//SET_FILE_PATH 为配置文件绝对路�?	
+	//SET_FILE_PATH 为配置文件绝对路�?	
 	printf("read xml \n");
 	xmlDocPtr pDoc = xmlReadFile(SET_FILE_PATH, "UTF-8", XML_PARSE_RECOVER);
-    //获取XML文档的指�?
+    //获取XML文档的指�?
     if(NULL == pDoc)
     {
         fprintf(stderr, "xmlParseFile Error in %s %d\n",__FUNCTION__, __LINE__);

@@ -16,12 +16,9 @@ unsigned char can_send_flag = 0;
 int time_accu_power = 0 , time_now_power = 0 , time_temp_power = 0;
 
 /*
- * 	@brief	 
- 	ÉÏµçÀÛ¼Ó¹¤×÷Ê±¼ä
- 	ÊäÈë£ºÎŞ
- 	Êä³ö£º 1Õı³£ 
- 		   0Òì³£
- * */
+ * è¯»å–æœ¬æ¬¡å’Œå†å²ç´¯è®¡è¿è¡Œæ—¶é•¿ï¼Œå¹¶å°†æ€»æ—¶é•¿å†™å›ç´¯è®¡æ—¶é—´æ–‡ä»¶ã€‚
+ * æˆåŠŸè¿”å› 1ï¼Œå¤±è´¥è¿”å› 0ã€‚
+ */
 int recv_power_time(void)
 {
 	FILE *file;
@@ -34,7 +31,7 @@ int recv_power_time(void)
 	int i =0;	
 	char data[4]={0};
 
-//´ò¿ªÁÙÊ±ÉÏµçÎÄ¼ş
+	/* åˆ›å»ºæˆ–è¯»å–æœ¬æ¬¡è¿è¡Œæ—¶é—´æ–‡ä»¶ã€‚ */
 	if(access(TEMP_TIME_FILE, F_OK) != 0)
 	{
 		if(access("/sata/powertime_file",F_OK)!=0)
@@ -65,7 +62,7 @@ int recv_power_time(void)
 	time_temp_power = ch1;
 	fclose(tfile);
     //printf("error :%d\n",ferror(tfile));
-//»ñÈ¡ÀÛ¼ÆÊ±¼ä,²¢Íê³ÉÀÛ¼Ó
+	/* è¯»å–å†å²ç´¯è®¡æ—¶é•¿ï¼Œå¹¶ä¸æœ¬æ¬¡è¿è¡Œæ—¶é•¿ç›¸åŠ ã€‚ */
 	i=0;
 	if(access(ACCU_TIME_FILE, F_OK) != 0)
 	{
@@ -116,13 +113,9 @@ int recv_power_time(void)
 	return 1;
 }
 /*
- * 	@brief	 
- 	µ±Ç°ÀÛ¼ÆÉÏµçÊ±¼ä
- 	ÊäÈë£ºÎŞ
- 	Êä³ö£º 1Õı³£ 
- 		   0Òì³£
- * */
-
+ * æ¯ç§’æ›´æ–°æœ¬æ¬¡è¿è¡Œæ—¶é•¿ï¼Œå¹¶å®šæœŸåˆ·æ–°æœ¬æ¬¡è¿è¡Œæ—¶é—´æ–‡ä»¶ã€‚
+ * æ­¤å‡½æ•°ä½œä¸ºæŒç»­è¿è¡Œçš„è®¡æ—¶çº¿ç¨‹å…¥å£ã€‚
+ */
 int this_time_add(void * pParam)
 {
 	time_t time_second;
@@ -144,7 +137,7 @@ int this_time_add(void * pParam)
             return 0;
         }
         
-		//time++;
+		// è®¡ç®—æœ¬æ¬¡è¿è¡Œæ—¶é•¿ï¼ˆç§’ï¼‰ã€‚
         time2 = time(NULL);
         time3 = time2 - time1;
 
@@ -171,13 +164,7 @@ int this_time_add(void * pParam)
 	}
 	
 }
-/*
- * 	@brief	 
- 	ÉÏµçÊ±¼äÀÛ¼ÓÏß³Ì
- 	ÊäÈë£ºÎŞ
- 	Êä³ö£ºÎŞ 
- * */
-
+/* åˆ›å»ºå¹¶å¯åŠ¨æœ¬æ¬¡è¿è¡Œæ—¶é•¿è®¡æ—¶çº¿ç¨‹ã€‚ */
 void thistime_init(void)
 {
 

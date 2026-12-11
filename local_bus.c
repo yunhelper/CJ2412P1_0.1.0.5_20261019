@@ -1,9 +1,4 @@
-/*
- * axi_sata.c
- *
- *  Created on: 2019��12��16��
- *      Author: Administrator
- */
+/* 本地总线模块：控制 FPGA 采集、处理 CAN 帧并写入记录文件。 */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -43,9 +38,9 @@ unsigned char CanImportContent[RECV_BUFFER_MAXLEN] = {0};
 RING_BUFFER_INFO CanImportRingBuffer;
 
 extern unsigned char can_send_flag;
-//Զ��֡ or ����֡
+// 帧类型标记：远程帧或数据帧。
 int soy_num=0;  
-//��չ֡ or ��׼֡
+// 帧格式标记：扩展帧或标准帧。
 int bot_num=0;  
 
 unsigned char g_start_flag=0;
@@ -84,17 +79,17 @@ device_error_t device_err = {0};
 #pragma pack(1)
 struct can_frame
 {
-	unsigned int time_s;//CAN������ 
-	unsigned int time_ms; //CAN��ms��
+	unsigned int time_s; /* CAN 时间戳的秒部分。 */
+	unsigned int time_ms; /* CAN 时间戳的子秒部分。 */
 	
-	unsigned char channel;//CANͨ����
-	unsigned int  frame_id;//CAN ֡ID
-	unsigned char frame_x;//x��ʶ��չ֡
-	unsigned char frame_Rx[2];//Rx��ʶ����֡
-	unsigned char frame_d;//d��ʶ����֡
+	unsigned char channel; /* CAN 通道号。 */
+	unsigned int frame_id; /* CAN 帧标识符。 */
+	unsigned char frame_x; /* 扩展帧标记。 */
+	unsigned char frame_Rx[2]; /* 接收方向标记。 */
+	unsigned char frame_d; /* 数据帧或远程帧标记。 */
 	
-	unsigned char frame_lenth;//�����򳤶�
-    long  data;//CAN������ 
+	unsigned char frame_lenth; /* 数据域长度。 */
+    long data; /* CAN 数据域。 */
 	
 };
 #pragma pack()
@@ -104,9 +99,7 @@ long long recv_time_s = 0;
 unsigned char time_set_flag = 0;
 
 
-/*
- * 	������
- * */
+/* 寄存器映射参数访问的互斥量。 */
 pthread_mutex_t map_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static map_param_t map_param_data = {
@@ -126,9 +119,7 @@ static map_param_t map_param_data = {
 		0,
 };
 
-/*
- * 	@brief	map_param_ctrl
- * */
+/* 全局寄存器映射控制参数。 */
 map_param_t map_param_ctrl = {
 		0,
 		PTHREAD_MUTEX_INITIALIZER,
@@ -138,13 +129,10 @@ map_param_t map_param_ctrl = {
 		0,
 };
 
-/*------FUNCTION------*/
+/* 函数声明。 */
 int map_open(map_param_t *map_param, unsigned int phy_address, unsigned int length);
 
-/*
- * 	@brief	map init
- *	map��ʼ��
- * */
+/* 初始化物理内存映射和各通道寄存器地址。 */
 void map_init(void)
 {
 	pthread_mutex_init(&map_param_data.read_mutex, NULL);
@@ -156,7 +144,7 @@ void map_init(void)
 		printf("/dev/mem file not exit! File:%s, Line:%d \n", __FILE__, __LINE__);
 		return;
 	}
-	/*open /dev/mem*/
+	/* 打开物理内存设备，以访问 FPGA 寄存器。 */
 
 	map_param_data.map_fd = open("/dev/mem", O_RDWR | O_SYNC);
 	if(map_param_data.map_fd < 0)
@@ -186,11 +174,7 @@ void map_init(void)
 
 }
 
-/*
- *
- * 	@brief	map
- *
- * */
+/* 将指定物理地址范围映射到进程地址空间。 */
 int map_open(map_param_t *map_param, unsigned int phy_address, unsigned int length)
 {
 	unsigned int page_size;
@@ -212,7 +196,7 @@ int map_open(map_param_t *map_param, unsigned int phy_address, unsigned int leng
 		}
 	}
 
-	/*set map size, must be ddr page-size*n */
+	/* 将映射长度按 DDR 页大小向上对齐。 */
 	
 	if(map_param->page_size == 0)
 	{
@@ -256,13 +240,7 @@ int map_open(map_param_t *map_param, unsigned int phy_address, unsigned int leng
 
 
 
-/*
-*
-*读取总线上某地址的值
-*输入：地址值
-*输出：读取到的值
-*
-*/
+/* 从寄存器映射地址读取一个 16 位数值。 */
 unsigned short read_reg_single(unsigned int reg)
 {
 	unsigned short val;
@@ -275,16 +253,12 @@ unsigned short read_reg_single(unsigned int reg)
 }
 
 
-/*
-*上电开始采集配置
-*输入：配置的canbps参数
-*输出：无
-*/
+/* 上电初始化采集逻辑，并按配置设置 CAN 波特率。 */
 void StartCapture_power_on(int set_bps)
 {
 	unsigned short status_reg,count = 1000;
 	g_start_flag=1;
-    //add,pjx,20240517
+    // 等待 LIO 初始化完成后再配置并启动 CAN 采集。
     while(count--)
     {
 	    if(0x2401 == read_reg_single(LIO_STATUS))
@@ -297,11 +271,11 @@ void StartCapture_power_on(int set_bps)
 	//pjx,20261008
 	#if 1
 	//usleep(5000);
-	//���� ����������
+	// 配置 CAN 波特率。
 	printf(" ---------------------------set_bps=%d ",set_bps);
 	switch(set_bps)
 		{
-			//以下波特率都会被配置为500kbps；
+			// 1000、800、666 和 500 kbit/s 均配置为 500 kbit/s。
 			case 1000:
 			case 800:
 			case 666:
@@ -309,13 +283,13 @@ void StartCapture_power_on(int set_bps)
 				read_reg_single(SET_BPS_500);
 				device_err.can_param_error = 0;
 				break;
-			//以下波特率都会被配置为250kbps；
+			// 250 和 200 kbit/s 均配置为 250 kbit/s。
 			case 250:
 			case 200:
 				read_reg_single(SET_BPS_250);
 				device_err.can_param_error = 0;
 				break;
-			//其余未声明的波特率统一被配置为默认的250kbps；
+			// 其他未列出的波特率使用默认值 250 kbit/s。
 			default :
     			printf("set bps error  use default bps 250\n");
 				device_err.can_param_error = 1;
@@ -324,7 +298,7 @@ void StartCapture_power_on(int set_bps)
 		}
 	#endif
 	usleep(100000);
-	// ��һ�¾ͱ�ʾ��ʼ
+	// 读取启动寄存器以开始采集。
 	read_reg_single(START_REG_OFFSET);
 	device_err.can_channel_error = 0;
 	
@@ -332,42 +306,30 @@ void StartCapture_power_on(int set_bps)
 }
 
 
-/*
-*开始采集指令
-*输入：无
-*输出：无
-*	
-*/
+/* 启动采集。读取启动寄存器后开始 FPGA 数据采集。 */
 void StartCapture(void)
 {
 	unsigned short status_reg;
 	g_start_flag=1;
-	// ��һ�¾ͱ�ʾ��ʼ
+	// 读取启动寄存器以触发采集。
 	status_reg=read_reg_single(START_REG_OFFSET);
 	return;
 }
 
-/*
-*停止采集指令
-*输入：无
-*输出：无
-*	
-*/
+/* 停止采集，并等待 FPGA 将 FIFO 中的数据推送完成。 */
 
 void StopCapture(void)
 {
 	unsigned short status_reg;
 	status_reg=read_reg_single(STOP_REG_OFFSET);
-	usleep(20000);		//�ȴ�FPGA ��FIFO�������͹���
+	usleep(20000);		/* 等待 FPGA 推送 FIFO 中的数据。 */
 	g_start_flag=0;
 	printf("STOP_REG_OFFSET:0x%04x \n", status_reg);
 	return;
 }
 
 
-/*
- * 	@brief	��С��ת��
- * */
+/* 将 32 位数据的字节顺序反转。 */
 unsigned int big_to_litter(unsigned int big)
 {
 	unsigned int data;
@@ -384,10 +346,7 @@ unsigned int big_to_litter(unsigned int big)
 can_send_frame_t can_frame_s = {0};
 struct can_frame send_can_frame = {0};
 
-/*
-*can_data_send add,pjx,20250415
-*can�ϱ����ݳ�ʼ��
-*/
+/* 初始化 CAN 数据上报帧的默认字段。 */
 void send_can_init()
 {
     can_frame_s.information      = 0x88;
@@ -408,11 +367,7 @@ extern unsigned char send_data[50];
 extern unsigned char send_data2[50];
 unsigned char power_flag = 0;
 
-/*
-*Ӳ����Ϣ�ϱ�
-*���룺֡ID ͨ����
-*�������
-*/
+/* 发送硬件信息查询响应，并将响应帧写入数据队列。 */
 void hardware_inquire_send(unsigned int canid,unsigned char channel)
 {
 	unsigned char all_len,k;
@@ -440,7 +395,7 @@ void hardware_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame1,strlen(frame1));
 	memset(frame1,0,strlen(frame1));
     pthread_mutex_unlock(&count_mutex);
-	//��һ֡
+	// 第 1 帧。
 	*(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | can_frame_s.information;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -463,7 +418,7 @@ void hardware_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame1,strlen(frame1));
 	memset(frame1,0,strlen(frame1));
     pthread_mutex_unlock(&count_mutex);
-	//�ڶ�֡
+	// 第 2 帧。
 	*(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | can_frame_s.information;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -486,7 +441,7 @@ void hardware_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame1,strlen(frame1));
 	memset(frame1,0,strlen(frame1));
     pthread_mutex_unlock(&count_mutex);
-	//����֡
+	// 第 3 帧。
 	*(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | 0x87;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -499,11 +454,7 @@ void hardware_inquire_send(unsigned int canid,unsigned char channel)
 	free(frame1);
 }
 
-/*
-*������Ϣ�ϱ�
-*���룺֡ID ͨ����
-*�������
-*/
+/* 发送软件信息查询响应，并将响应帧写入数据队列。 */
 void soft_inquire_send(unsigned int canid,unsigned char channel)
 {
 	unsigned char k;
@@ -529,7 +480,7 @@ void soft_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame2,strlen(frame2));
 	memset(frame2,0,strlen(frame2));
 	pthread_mutex_unlock(&count_mutex);
-	//��һ֡
+	// 第 1 帧。
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | can_frame_s.information;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -552,7 +503,7 @@ void soft_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame2,strlen(frame2));
 	memset(frame2,0,strlen(frame2));
 	pthread_mutex_unlock(&count_mutex);
-	//�ڶ�֡
+	// 第 2 帧。
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | can_frame_s.information;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -575,7 +526,7 @@ void soft_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame2,strlen(frame2));
 	memset(frame2,0,strlen(frame2));
 	pthread_mutex_unlock(&count_mutex);
-	//����֡
+	// 第 3 帧。
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | can_frame_s.information;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -598,7 +549,7 @@ void soft_inquire_send(unsigned int canid,unsigned char channel)
 	rngBufPut(&CanImportRingBuffer,frame2,strlen(frame2));
 	memset(frame2,0,strlen(frame2));
 	pthread_mutex_unlock(&count_mutex);
-	//����֡
+	// 第 4 帧。
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND)    = can_frame_s.channel<<8 | 0x86;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+2)  = can_frame_s.ID>>16 & 0xffff;
     *(volatile unsigned short *)(map_param_data.map_address[0]+STATES_SEND+4)  = can_frame_s.ID & 0xffff;
@@ -611,11 +562,7 @@ void soft_inquire_send(unsigned int canid,unsigned char channel)
 	free(frame2);
 }
 
-/*
-*������Ϣ�ϱ�
-*���룺֡ID ͨ����
-*�������
-*/
+/* 汇总设备错误状态并发送错误信息响应。 */
 void error_inquire_send(unsigned int canid,unsigned char channel)
 {
 	unsigned char k;
@@ -626,16 +573,16 @@ void error_inquire_send(unsigned int canid,unsigned char channel)
     can_frame_s.channel_end = channel;
 	can_frame_s.ID = canid;
 	
-	if(device_err.time_recv_error)	//ʱ���ȡ����
+	if(device_err.time_recv_error)	/* 时间接收异常。 */
 	{
 		senddata2 = senddata2 | 0x10;
-	}else if(device_err.operate_error)	//�ļ���������
+}else if(device_err.operate_error)	/* 文件操作异常。 */
 	{
 		senddata2 = senddata2 | 0x01;
-	}else if(device_err.can_param_error)	//CAN���û�ȡ����
+}else if(device_err.can_param_error)	/* CAN 参数配置异常。 */
 	{
 		senddata3 = senddata3 | 0x10;
-	}else if(device_err.can_channel_error)	//CANͨ���򿪹���
+}else if(device_err.can_channel_error)	/* CAN 通道打开异常。 */
 	{
 		senddata3 = senddata3 | 0x01;
 	}else if(device_err.battery_error)
@@ -673,11 +620,7 @@ void error_inquire_send(unsigned int canid,unsigned char channel)
 	free(frame3);
 }
 
-/*
-*ʱ����Ϣ�ϱ�
-*���룺֡ID ͨ����
-*�������
-*/
+/* 发送当前系统时间信息。 */
 void set_data_send(unsigned int canid,unsigned char channel)
 {
 	unsigned char k;
@@ -721,11 +664,7 @@ void set_data_send(unsigned int canid,unsigned char channel)
 	free(frame4);
 }
 
-/*
-*��ʱ������Ӧ
-*���룺֡ID ͨ����
-*�������
-*/
+/* 发送时间设置响应帧。 */
 void time_set_send(unsigned int canid,unsigned char channel)
 {
 	unsigned char k;
@@ -769,11 +708,7 @@ void time_set_send(unsigned int canid,unsigned char channel)
 	free(frame5);
 }
 
-/*
-*CAN��Ӧ����
-*���룺ָ����Ϣ ͨ����
-*�����0 ����
-*/
+/* 根据收到的响应类型，分发并发送对应的 CAN 数据帧。 */
 unsigned char send_can_dat(unsigned char recvinf, unsigned char channel)
 {
 	unsigned int can_id = 0;
@@ -823,11 +758,7 @@ unsigned char send_can_dat(unsigned char recvinf, unsigned char channel)
 	return 0;
 }
 
-/*
-*��ʱ����
-*���룺ʱ����Ϣ
-*�������
-*/
+/* 处理授时数据：保存队列中剩余数据并设置系统时间。 */
 void time_set(long long time)
 {
 	unsigned char i=0;
@@ -837,9 +768,9 @@ void time_set(long long time)
 	int length = 0;
 	struct RTC_Time set_time;
 
-	//ֹͣ�ɼ�
+	// 授时前需要停止采集；当前函数未调用停止采集函数。
 	
-	//������ǰ�ļ�
+	// 将当前队列中的剩余数据写入文件并结束文件。
 	length = rngNBytes(&CanImportRingBuffer);
 	if(length>0)
 	{
@@ -853,18 +784,23 @@ void time_set(long long time)
 	{
 		put_to_file(i, queue_read_buf, nread,1);
 	}
-	//pjx , time set ,20260717
+	// 处理 FPGA 上报的时间设置指令。
 	//if(0 == time_set_flag)
 	//{
-		//��ָ����ʱ����ת����ʱ��
+		// 将指令中的毫秒时间戳转换为本地时间。
 		time = (time<<56&0xff00000000000000 | time<<40&0xff000000000000 | time<<24&0xff0000000000 | time<<8&0xff00000000 | \
 			 							time>>8&0xff000000 | time>>24&0xff0000 | time>>40&0xff00 | time>>56&0xff); 
 		time = time/1000;
-		sec_to_sys_time(time,&set_time);
+		printf("get time : %lld ",time);
+		if(sec_to_sys_time((unsigned long)time, &set_time) != 0)
+		{
+			printf("convert timestamp to local time failed: %lld\n", time);
+			return;
+		}
 		HM8563_write(&set_time);
 		set_system_time((sys_time_t *)&set_time);
 		time_set_flag = 1;
-		//��λFPGAʱ�������ʼ�ɼ�
+		// 如需重新开始采集，可在此复位 FPGA 时间戳。
 		//read_reg_single(RESET_REG_OFFSET);
 	//}
 
@@ -874,11 +810,7 @@ void time_set(long long time)
 static int can_check_time = 0;
 static char recv_inf = 0;
 
-/*
-*֡��Ϣ�жϺ���
-*���룺����֡��ָ�� ͨ����
-*�������Ч֡��
-*/
+/* 解析 CAN 帧标志，更新帧格式和帧类型状态，并返回数据长度。 */
 char parse_time_frame(char *buffer, unsigned char channel)
 {
 
@@ -895,7 +827,7 @@ char parse_time_frame(char *buffer, unsigned char channel)
 	//memcpy(file_second,&buffer[13],5);
 	//send_can_frame.time_s  = (*file_second/10000);
 	//send_can_frame.time_ms = (*file_second%10000)*100;
-	//�ж�֡��Ϣ �Ƿ�����չ֡ 15-3 =12
+	// 根据帧标志位判断是否为扩展帧。
 	if((buffer[12] & 0x80) == 0x80)
 	{
 		bot_num = 1;
@@ -904,7 +836,7 @@ char parse_time_frame(char *buffer, unsigned char channel)
 	{
 		bot_num = 0;	
 	}
-	//�ж�֡���� �Ƿ�������֡
+	// 根据帧标志位判断是数据帧还是远程帧。
     if((buffer[12] & 0x40) == 0x40)
     {
         soy_num = 1;
@@ -918,11 +850,7 @@ char parse_time_frame(char *buffer, unsigned char channel)
 	return tmp;
 }
 
-/*
-*ָ����Ϣ�жϺ���
-*���룺����֡��ָ�� ͨ����
-*�������Ч֡��
-*/
+/* 解析 CAN 指令响应，并处理查询或授时命令。 */
 char Command_response(char *buffer, unsigned char channel)
 {
     unsigned int id = 0;
@@ -932,7 +860,7 @@ char Command_response(char *buffer, unsigned char channel)
 	
     if(tmp == 3)
     {
-    	if((buffer[12] & 0x80) == 0x80)//�ж�֡��Ϣ �Ƿ�����չ֡ 15-3 =12
+     	if((buffer[12] & 0x80) == 0x80) /* 根据标志位判断是否为扩展帧。 */
 		{
 	        memcpy(&id,&buffer[8],sizeof(int));
 	        id = id/8;
@@ -946,7 +874,7 @@ char Command_response(char *buffer, unsigned char channel)
     }
 	else if(tmp == 8)
 	{
-		if((buffer[12] & 0x80) == 0x80)//�ж�֡��Ϣ �Ƿ�����չ֡ 15-3 =12
+		if((buffer[12] & 0x80) == 0x80) /* 根据标志位判断是否为扩展帧。 */
 		{
 	        memcpy(&id,&buffer[8],sizeof(int));
 	        id = id/8;
@@ -961,7 +889,7 @@ char Command_response(char *buffer, unsigned char channel)
 			}
 			recv_inf = (unsigned char)(id & 0xff);
 			send_can_dat(recv_inf,channel);	
-			//单次上电只执行一次授时操作
+			// 单次上电期间仅执行一次授时操作。
 			power_flag=1;
 			
 		}
@@ -972,11 +900,7 @@ char Command_response(char *buffer, unsigned char channel)
 
 int g_count=0;
 #define FPGA_FRAME_SIZE		18
-/*
-*���ݶ�ȡ�߳�
-*���룺��
-*�������
-*/
+/* 读取并解析 FPGA 中的 CAN 帧，将结果放入文件写入队列。 */
 void * local_bus_data_read_thread(void * pParam)
 {
 	unsigned char i=0,j=0,k=0;
@@ -1003,7 +927,7 @@ void * local_bus_data_read_thread(void * pParam)
     
 	unsigned char can_temp_buf_pos[CHNANEL_NUM]={0};
 	struct can_frame my_can_frame;
-	int flag_num=0;  //֡����
+	int flag_num=0;  /* 当前 CAN 帧的数据长度。 */
     unsigned char *frame = malloc(100);
     unsigned long *file_second=malloc(sizeof(unsigned long));
 	memset(&my_can_frame,0,sizeof(my_can_frame));
@@ -1022,7 +946,7 @@ void * local_bus_data_read_thread(void * pParam)
 			{
             }
            
-			for(i=0; i<10; i++)//10  Channel
+			for(i=0; i<10; i++) /* 依次检查 10 个 CAN 通道。 */
 			{				
 				if(0 == ((status_reg >> i) & 0x01))
 				{					
@@ -1035,14 +959,14 @@ void * local_bus_data_read_thread(void * pParam)
 
 					//if(FPGA_FRAME_SIZE == can_temp_buf_pos[i]) //32 bytes 1 package
 					//{			
-						//����ʶ��֡���ͺ�֡��ʽ
+					// 解析帧格式和帧类型标志。
 						flag_num= parse_time_frame(&can_temp_buf[i][0],i+1);
 						memcpy(file_second,&can_temp_buf[i][13],5);
 						send_can_frame.time_s  = (*file_second/10000);
 						send_can_frame.time_ms = (*file_second%10000)*100;
 						can_temp_buf_pos[i]	= 0;						
 						
-						//ʱ����Ϣ=��+�ַ� . +ms ms������2�ֽ�0 �� 6λС�� ����ȷ��0.1 ms ������2��0					
+					// 将时间戳的子秒部分转换为 6 位小数格式。
 						//memcpy(file_second,&can_temp_buf[i][13],5);
                         if(*file_second < 0)
                         {
@@ -1052,7 +976,7 @@ void * local_bus_data_read_thread(void * pParam)
 						my_can_frame.time_ms=(*file_second%10000)*100;					
 						switch (i)
 						{
-							//通道号区分
+						// 根据通道索引设置对应的 CAN 通道号。
 						 	case 0:
 									my_can_frame.channel=1;	
 								 	break;
@@ -1081,13 +1005,13 @@ void * local_bus_data_read_thread(void * pParam)
 						my_can_frame.frame_lenth=flag_num;	
 						
 						memcpy(&my_can_frame.data,&can_temp_buf[i][0],8);
-                        //��չ֡
+                        // 扩展帧。
                         if(bot_num == 1)
                         {
                             my_can_frame.frame_x = 'x';
                             my_can_frame.frame_id =my_can_frame.frame_id/8;
                         }
-						//��׼֡
+						// 标准帧。
 						else if(bot_num == 0)
                         {
                             my_can_frame.frame_x = ' ';
@@ -1097,7 +1021,7 @@ void * local_bus_data_read_thread(void * pParam)
                             printf("frame_x error \n");
                             continue;
                         }
-                        //Զ��֡
+                        // 远程帧。
                         if(soy_num == 1)
                         {
                             my_can_frame.frame_d = 'r';
@@ -1110,19 +1034,7 @@ void * local_bus_data_read_thread(void * pParam)
                             continue;
                         }
                         
-                        /* add caojing :2023-1-20 �޸�д��֡ 
-                        s  		 8   ��
-                        .        1   С����
-                        ms       6   ����
-                        channel  1   Ƶ����
-                        exten_id 8   ��չ֡ID
-                        x  		 1   ��չ֡��ʶ
-                        Rx       2   ���ձ�ʶ
-                        d        1   ����֡��ʶ
-                        lenth    1   ���ݳ���Ĭ��Ϊ8
-                        data     8   ����
-                        count=   37                       
-						*/	
+/* 以文本格式记录接收帧，包含时间、通道、CAN 标识符、帧标志、数据长度和数据内容。 */
 						sprintf(frame,"%d.%06d %d %x%c Rx %c %d",my_can_frame.time_s,my_can_frame.time_ms,my_can_frame.channel,\
 							my_can_frame.frame_id,my_can_frame.frame_x,my_can_frame.frame_d,my_can_frame.frame_lenth);
                         
@@ -1132,7 +1044,7 @@ void * local_bus_data_read_thread(void * pParam)
                         {
                             if(bot_num == 1)
                             {
-                                j=7;//flag_num	
+                                j=7; /* 扩展帧数据的起始索引。 */
                             }else
         					{
                                 j=9;
@@ -1177,7 +1089,7 @@ void * local_bus_data_read_thread(void * pParam)
 			{
             }
            
-			for(i=0; i<10; i++)//10  Channel
+			for(i=0; i<10; i++) /* 依次检查 10 个 CAN 通道。 */
 			{   			
     			if(0 == ((status_reg >> i) & 0x01))
     			{
@@ -1192,7 +1104,7 @@ void * local_bus_data_read_thread(void * pParam)
 						test_flg_bps = 1;
 					}
 					
-					if(FPGA_FRAME_SIZE == can_temp_buf_pos[i] ) //18 bytes 1 package
+					if(FPGA_FRAME_SIZE == can_temp_buf_pos[i] ) /* 缓冲区累计到一帧的 18 字节。 */
     				{
     					pthread_mutex_lock(&count_mutex);
 						rngBufPut(&CanImportRingBuffer,&can_temp_buf[i][0],18);
@@ -1209,11 +1121,7 @@ void * local_bus_data_read_thread(void * pParam)
 #endif
 	}
 }
-/*
-*���ݴ洢�߳�
-*���룺��
-*�������
-*/
+/* 从接收队列取出 CAN 数据并写入记录文件。 */
 void * local_bus_data_write_thread(void * pParam)
 {
 	unsigned char i=0;
@@ -1254,14 +1162,10 @@ void * local_bus_data_write_thread(void * pParam)
 	}
 	
 }
-/*
-*LIO���߳�ʼ��
-*���룺��
-*�������
-*/
+/* 初始化 LIO 硬件寄存器。 */
 void local_bus_init(void)
 {
-	system("devmem 0x1fe10420 64 0xBFBE211700009FC9"); //0xBFBE211700109FC9 -----0xBFBE211700009FC9 ddq 0520
+	system("devmem 0x1fe10420 64 0xBFBE211700009FC9"); /* 写入 LIO 初始化配置值。 */
 	usleep(10000);
 	system("devmem 0x1fe10428 64 0x0444224400F1011F");
 	usleep(10000);
@@ -1270,7 +1174,7 @@ void local_bus_init(void)
 
 	return;
 }
-/* ���� ���ݶ�д �߳�*/
+/* 初始化线程和互斥量，启动 CAN 数据读写线程。 */
 void start_capture(void)
 {
     pthread_t threadId = 0;
@@ -1288,11 +1192,7 @@ void start_capture(void)
 
     printf("start_capture OK!\n");
 }
-/*
-*���г�ʼ������
-*���룺��
-*�������
-*/
+/* 初始化 CAN 数据接收环形队列。 */
 void init_queue_all(void)
 {
 	rngBufInit(&CanImportRingBuffer,CanImportContent,RECV_BUFFER_MAXLEN);

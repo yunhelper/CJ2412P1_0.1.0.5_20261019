@@ -1,8 +1,5 @@
 /*
- * file_manage.c
- *
- *  Created on: 2022��11��26��
- *      Author: Administrator
+ * 文件管理：写入记录文件、删除文件、管理存储空间并查询磁盘容量。
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,29 +23,20 @@
 int g_file_size_save =0;
 extern device_error_t device_err;
 
-/*
- * 	@brief	next package
- * */
+/* 标记是否进入下一数据包处理阶段。 */
 int next_package_flag = 0;
 int name_num=0;
 
- /*
- 2023 -2 -22
- int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, unsigned char data_off)
- 
- function: �ļ�д�� ����
- unsigned char channel ��CAN Ƶ����
- unsigned char *buf ��Ҫд�������ָ��
- unsigned int length��д���С
- unsigned char data_off��������ݴ�С5SС��д���С��ֵ
- ����ֵ������ ����0  ʧ�ܷ��� -1
+/*
+ * 将数据写入指定通道的记录文件。
+ * channel 为通道号，buf 和 length 指定待写入的数据；data_off 非零时结束当前文件。
+ * 返回 0 表示处理完成，打开文件失败时返回 -1。
  */
 int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, unsigned char data_off)
 {
 		static FILE* file_fd[10] = {NULL,NULL,NULL,NULL,NULL,  NULL,NULL,NULL,NULL,NULL};
 		static int file_count[10] = {0};
 		unsigned long  file_second;
-		//int ms_time;
 		sys_time_t sys_time;
 		sys_time_t sys_time2;
 		file_info_t file_info[10];
@@ -66,14 +54,13 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 			
 		    get_system_time(&sys_time);			
 			sec_to_sys_time(start_second, &sys_time2);
-			//printf("system second:%d start_second=%lld\n ", time(NULL), start_second);
 			
 			sprintf(file_info[channel].file_name, "'%04d%02d%02d%02d%02d%02d.asc'",(sys_time.year+2000), sys_time.month, sys_time.day, sys_time.hour, sys_time.minute, sys_time.second);
 			sprintf(file_info[channel].file_time, "'%04d-%02d-%02d %02d:%02d:%02d'", (sys_time.year+2000), sys_time.month, sys_time.day, sys_time.hour, sys_time.minute, sys_time.second);
 			sprintf(path, "/sata/files/%04d%02d%02d%02d%02d%02d.asc",(sys_time.year+2000), sys_time.month, sys_time.day, sys_time.hour, sys_time.minute, sys_time.second);
 			//printf("create %s, channel:%d\n",path, channel);
 			file_fd[channel]=fopen(path, "wb");
-			/*д��涨Ҫ���ļ�ͷ*/
+			/* 写入 ASC 记录文件头。 */
 			fwrite("date ",5,1,file_fd[channel]);
 			char result[100];
 			time_t curtime;
@@ -94,7 +81,7 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 			{
 				printf("open file ok\n", __FILE__, __LINE__);
 			}
-			file_count[channel] = g_file_size_save;//50M
+			file_count[channel] = g_file_size_save; /* 初始化该通道的文件容量计数。 */
 		}
 #else
 		if(file_fd[channel] == NULL)
@@ -123,11 +110,11 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 			{
 				printf("open file ok\n", __FILE__, __LINE__);
 			}
-			file_count[channel] = g_file_size_save;//50M			
+			file_count[channel] = g_file_size_save; /* 初始化该通道的文件容量计数。 */
 		}
 
 #endif
-		/* write data to file */
+		/* 将当前数据块写入记录文件。 */
 		if(file_info[channel].file_size < g_file_size_save)
 		{
 			fwrite((unsigned char *)buf, length,1,file_fd[channel]);
@@ -141,7 +128,7 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 				fclose(file_fd[channel]);
 				file_fd[channel] = NULL;
 
-				/* sqlite3 */
+				/* 将已完成文件的信息写入 SQLite。 */
 				file_info[channel].file_id = name_num++;
 				file_sqlite_add(&file_info[channel]);
 				if(data_off)
@@ -151,7 +138,7 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 				//printf("store file name:%s, size:%lld \n", file_info[channel].file_name, file_info[channel].file_size);				
 			}
 		}
-		else	/* write file name to sqlite3 */
+		else	/* 文件达到配置容量上限时暂不继续写入。 */
 		{
 		}
 
@@ -159,12 +146,9 @@ int put_to_file(unsigned char channel, unsigned char *buf, unsigned int length, 
 }
 
 /*
- * 	@brief	delete file
- 	�ļ�ɾ������
- 	���룺�ļ���
- 	�����ɾ����� 0���� 
- 				  -1�쳣
- * */
+ * 删除存储目录中的指定文件。
+ * file_name 为文件名；成功返回 0，参数无效、文件不存在或删除失败时返回 -1。
+ */
 int delete_file(char * file_name)
 {
 	char file_path[64] = {0};
@@ -176,8 +160,8 @@ int delete_file(char * file_name)
 	}
 
 	memset(file_path, 0, sizeof(file_path));
-	strcpy(file_path, FILE_STORE_PATH);				// /media/ssd/files
-	strcat(file_path, file_name);					// /media/ssd/files/20190506122439.raw
+	strcpy(file_path, FILE_STORE_PATH);
+	strcat(file_path, file_name);
 
 	//printf("file path:%s \n", file_path);
 	if(access(file_path, F_OK) != 0)
@@ -196,11 +180,7 @@ int delete_file(char * file_name)
 }
 
 
-/*
-	�Զ�ɾ������
-	���룺��
-	�������
-*/
+/* 存储空间不足或文件数量超过阈值时，删除最早的记录文件。 */
 void auto_delete_ssd(void)
 {
 	int delete_num;
@@ -250,12 +230,9 @@ void auto_delete_ssd(void)
 }
 
 /*
- * 	@brief	get SSD information
- 	��ȡ������Ϣ
- 	���룺·���������ṹ��
- 	�����0 ��ȡ���� 
- 		 -1 ��ȡʧ��
- * */
+ * 获取指定路径所在文件系统的总容量和可用容量。
+ * 成功返回 0，查询失败返回 -1。
+ */
 int get_ssd_info(char *path, ssd_info_t *ssd_info)
 {
 	int ret;

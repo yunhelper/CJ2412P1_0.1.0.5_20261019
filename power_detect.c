@@ -1,10 +1,4 @@
-/*
-*	GPIOÓ³Éä³õÊ¼»¯
-*   power_detect.c
-* 
-*   Created on: 2022Äê11ÔÂ26ÈÕ
-*      Author: Administrator
-*/
+/* GPIO ç”µæºæ£€æµ‹ç›¸å…³çš„ç‰©ç†å†…å­˜æ˜ å°„åˆå§‹åŒ–ã€‚ */
 
 #include <stdio.h>
 #include <string.h>
@@ -43,12 +37,7 @@ static map_param_t GPIO_map_param_data = {
 		0,
 };
 
-/*
-*GPIOÓ³Éä³õÊ¼»¯
-*ÊäÈë£ºÎŞ
-*Êä³ö£ºÎŞ
-*/
-
+/* æ‰“å¼€ /dev/mem å¹¶æ˜ å°„ GPIO å¯„å­˜å™¨åŒºåŸŸã€‚ */
 void GPIO_map_init(void)
 {
 
@@ -57,7 +46,7 @@ void GPIO_map_init(void)
 		printf("/dev/mem file not exit! File:%s, Line:%d \n", __FILE__, __LINE__);
 		return;
 	}
-	/*open /dev/mem*/
+	/* æ‰“å¼€ç‰©ç†å†…å­˜è®¾å¤‡ï¼Œä»¥è®¿é—® GPIO å¯„å­˜å™¨ã€‚ */
 #if 1
 	GPIO_map_param_data.map_fd = open("/dev/mem", O_RDWR | O_SYNC);
 	if(GPIO_map_param_data.map_fd < 0)
@@ -80,11 +69,9 @@ void GPIO_map_init(void)
 
 }
 
- /*
-*GPIO³õÊ¼»¯
-*ÊäÈë£ºÎŞ
-*Êä³ö£ºÎŞ
-*/
+/*
+ * æ—§ç‰ˆ GPIO åˆå§‹åŒ–å®ç°ï¼Œå½“å‰æœªå¯ç”¨ã€‚
+ */
 /*
 void power_detect_init(void)
 {
@@ -97,5 +84,5 @@ void power_detect_init(void)
 	reg=*(volatile unsigned long long *)(GPIO_map_param_data.map_address[0]+0x500);
 	printf("1reg500=0x%llx\n",reg);
 
-	system("devmem 0x1fe10500 64 0xFFFFFFFFFF8FFFFC");//GPIO03 è¾“chu	
+	system("devmem 0x1fe10500 64 0xFFFFFFFFFF8FFFFC");//å°† GPIO03 é…ç½®ä¸ºè¾“å‡º
 }*/

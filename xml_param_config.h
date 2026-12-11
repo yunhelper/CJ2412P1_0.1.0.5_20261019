@@ -1,7 +1,7 @@
 #include<stdio.h>
 
 #define SET_FILE_PATH "/sata/files/config/param.xml"
-//参数配置结构�?
+//参数配置结构体
 struct IP_INFO
 {
 	 char *eth0_ip;

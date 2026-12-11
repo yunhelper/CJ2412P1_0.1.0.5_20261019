@@ -17,16 +17,12 @@
 
 
 /*
-	´´½¨»·ĞÎ»º³åÇø
-²ÎÊı:
-	pRngBuf -- ´ı´´½¨µÄ»·ĞÎ»º³åÇø¾ä±ú
-	pRingBufferInfo -- »·ĞÎ»º³åÇø½á¹¹ÌåÖ¸Õë
-	pDataBuffer -- Êı¾İ»º³åÇøµØÖ·
-	size -- ´ı´´½¨µÄ»·ĞÎ»º³åÇøµÄ³ß´ç
-·µ»ØÖµ:
-	0  ³É¹¦
-	-1 Ê§°Ü
-*/
+ * åˆå§‹åŒ–ç¯å½¢ç¼“å†²åŒºã€‚
+ * pRngBufferï¼šç¯å½¢ç¼“å†²åŒºçŠ¶æ€ç»“æ„ä½“ã€‚
+ * pDataBufferï¼šç”±è°ƒç”¨æ–¹æä¾›çš„ç¼“å†²åŒºå†…å­˜ã€‚
+ * sizeï¼šç¼“å†²åŒºå®¹é‡ï¼Œå•ä½ä¸ºå­—èŠ‚ã€‚
+ * è¿”å› 0 è¡¨ç¤ºæˆåŠŸï¼›ç¼“å†²åŒºç»“æ„ä½“æˆ–æ•°æ®åŒºä¸ºç©ºã€å®¹é‡ä¸º 0 æ—¶è¿”å› -1ã€‚
+ */
 int rngBufInit(P_RING_BUFFER_INFO pRngBuffer,
 	unsigned char *pDataBuffer,
 	int size)
@@ -50,13 +46,9 @@ int rngBufInit(P_RING_BUFFER_INFO pRngBuffer,
 
 
 /*
-	ÅĞ¶Ï»·ĞÎ»º³åÇøÊÇ·ñÎª¿Õ
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-·µ»ØÖµ:
-	0 ·Ç¿Õ
-	1 ¿Õ
-*/
+ * åˆ¤æ–­ç¯å½¢ç¼“å†²åŒºæ˜¯å¦ä¸ºç©ºã€‚
+ * ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶æŒ‰ç©ºç¼“å†²åŒºå¤„ç†ï¼›ç©ºè¿”å› 1ï¼Œéç©ºè¿”å› 0ã€‚
+ */
 BOOL IsEmpty(P_RING_BUFFER_INFO pRngBuffer)
 {
 	if(NULL == pRngBuffer)
@@ -69,13 +61,9 @@ BOOL IsEmpty(P_RING_BUFFER_INFO pRngBuffer)
 
 
 /*
-	ÅĞ¶Ï»·ĞÎ»º³åÇøÊÇ·ñÌîÂú
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-·µ»ØÖµ:
-	0 ·ÇÂú
-	1 Âú
-*/
+ * åˆ¤æ–­ç¯å½¢ç¼“å†²åŒºæ˜¯å¦å·²æ»¡ã€‚
+ * ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶è¿”å› 1ï¼›å·²æ»¡è¿”å› 1ï¼Œæœªæ»¡è¿”å› 0ã€‚
+ */
 BOOL IsFull(P_RING_BUFFER_INFO pRngBuffer)
 {
 	int n;
@@ -91,15 +79,12 @@ BOOL IsFull(P_RING_BUFFER_INFO pRngBuffer)
 
 
 /*
-	´Ó»·ĞÎ»º³åÇøÖĞÌáÈ¡Êı¾İ
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-	buffer -- ÌáÈ¡Êı¾İ´æ´¢µÄµØÖ·
-	nbytes -- ÌáÈ¡Êı¾İµÄ³¤¶È
-·µ»ØÖµ:
-	>=0  ³É¹¦ÌáÈ¡µÄÊı¾İ³¤¶È
-	-1 ²ÎÊı´íÎó
-*/
+ * ä»ç¯å½¢ç¼“å†²åŒºè¯»å–æ•°æ®ã€‚
+ * pRngBufferï¼šç¯å½¢ç¼“å†²åŒºçŠ¶æ€ç»“æ„ä½“ã€‚
+ * bufferï¼šæ¥æ”¶æ•°æ®çš„ç›®æ ‡åœ°å€ã€‚
+ * nbytesï¼šè¯·æ±‚è¯»å–çš„å­—èŠ‚æ•°ã€‚
+ * è¿”å›å®é™…è¯»å–çš„å­—èŠ‚æ•°ï¼›ç¯å½¢ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶è¿”å› -1ã€‚
+ */
 int rngBufGet (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned int nbytes)
 {
 	int bytesgot;
@@ -121,8 +106,7 @@ int rngBufGet (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
     writePos = pRngBuffer->m_WritePos;
 	if (writePos >= pRngBuffer->m_ReadPos)
 	{
-		/* writePos has not wrapped around */
-		/*Ğ´Î»ÖÃÃ»ÓĞ»ØÈÆ*/
+		/* å†™ä½ç½®æœªå›ç»•ï¼Œæ•°æ®ä½äºè¯»ä½ç½®åˆ°å†™ä½ç½®ä¹‹é—´ã€‚ */
 
 		bytesgot = min(nbytes, (writePos - pRngBuffer->m_ReadPos));
 		bcopy (&pRngBuffer->m_pBuffer[pRngBuffer->m_ReadPos], buffer, bytesgot);
@@ -130,17 +114,13 @@ int rngBufGet (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 	}
     else
 	{
-		/* writePos has wrapped around.  Grab chars up to the end of the
-		 * buffer, then wrap around if we need to. */
-		/*Ğ´Î»ÖÃ»ØÈÆ£¬ÏÈ¶ÁÈ¡Î²²¿Êı¾İ£¬È»ºó¸ù¾İĞèÒª»ØÈÆ*/
+		/* å†™ä½ç½®å·²å›ç»•ï¼šå…ˆè¯»å–ç¼“å†²åŒºæœ«å°¾çš„æ•°æ®ï¼Œéœ€è¦æ—¶å†ä»å¼€å¤´ç»§ç»­è¯»å–ã€‚ */
 		
 		bytesgot = min(nbytes, pRngBuffer->m_BufferSize - pRngBuffer->m_ReadPos);
 		bcopy (&pRngBuffer->m_pBuffer[pRngBuffer->m_ReadPos], buffer, bytesgot);
 		posTemp = pRngBuffer->m_ReadPos + bytesgot;
 
-		/* If pFromBuf is equal to bufSize, we've read the entire buffer,
-		 * and need to wrap now.  If bytesgot < maxbytes, copy some more chars
-		 * in now. */
+		/* è¯»åˆ°ç¼“å†²åŒºæœ«å°¾æ—¶å›ç»•åˆ°å¼€å¤´ï¼Œå¹¶åœ¨è¯·æ±‚é•¿åº¦æœªæ»¡è¶³æ—¶ç»§ç»­è¯»å–ã€‚ */
 
 		if (posTemp == pRngBuffer->m_BufferSize)
 	    {
@@ -158,15 +138,12 @@ int rngBufGet (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 
 
 /*
-	´Ó»·ĞÎ»º³åÇøÖĞÌáÈ¡Êı¾İ
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-	buffer -- ÌáÈ¡Êı¾İ´æ´¢µÄµØÖ·
-	nbytes -- ÌáÈ¡Êı¾İµÄ³¤¶È
-·µ»ØÖµ:
-	>=0  ³É¹¦ÌáÈ¡µÄÊı¾İ³¤¶È
-	-1 ²ÎÊı´íÎó
-*/
+ * å‘ç¯å½¢ç¼“å†²åŒºå†™å…¥æ•°æ®ã€‚
+ * pRngBufferï¼šç¯å½¢ç¼“å†²åŒºçŠ¶æ€ç»“æ„ä½“ã€‚
+ * bufferï¼šå¾…å†™å…¥æ•°æ®çš„åœ°å€ã€‚
+ * nbytesï¼šè¯·æ±‚å†™å…¥çš„å­—èŠ‚æ•°ã€‚
+ * è¿”å›å®é™…å†™å…¥çš„å­—èŠ‚æ•°ï¼›ç¯å½¢ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶è¿”å› -1ã€‚
+ */
 int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned int nbytes)
 {
 	unsigned int bytesput;
@@ -187,8 +164,7 @@ int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 
     if (readPos > pRngBuffer->m_WritePos)
 	{
-		/* readPos is ahead of writePos.  We can fill up to two bytes
-		 * before it */
+		/* è¯»ä½ç½®åœ¨å†™ä½ç½®ä¹‹åï¼Œå¯å†™å…¥åˆ°è¯»ä½ç½®å‰ä¸€ä¸ªå­—èŠ‚ä¸ºæ­¢ã€‚ */
 
 		bytesput = min(nbytes, readPos - pRngBuffer->m_WritePos - 1);
 		bcopy (buffer, &pRngBuffer->m_pBuffer[pRngBuffer->m_WritePos], bytesput);
@@ -196,8 +172,7 @@ int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 	}
     else if (readPos == 0)
 	{
-		/* readPos is at the beginning of the buffer.  We can fill till
-		 * the next-to-last element */
+		/* è¯»ä½ç½®ä½äºç¼“å†²åŒºå¼€å¤´ï¼Œå¯å†™å…¥åˆ°ç¼“å†²åŒºæœ«å°¾å‰ä¸€ä¸ªå­—èŠ‚ã€‚ */
 
 		bytesput = min(nbytes, pRngBuffer->m_BufferSize-pRngBuffer->m_WritePos-1);
 		bcopy (buffer, &pRngBuffer->m_pBuffer[pRngBuffer->m_WritePos], bytesput);
@@ -205,9 +180,7 @@ int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 	}
     else
 	{
-		/* readPos has wrapped around, and its not 0, so we can fill
-		 * at least to the end of the ring buffer.  Do so, then see if
-		 * we need to wrap and put more at the beginning of the buffer. */
+		/* è¯»ä½ç½®å·²å›ç»•ä¸”ä¸åœ¨å¼€å¤´ï¼šå…ˆå†™åˆ°ç¼“å†²åŒºæœ«å°¾ï¼Œéœ€è¦æ—¶å†å›ç»•åˆ°å¼€å¤´ç»§ç»­å†™å…¥ã€‚ */
 
 		bytesput = min(nbytes, pRngBuffer->m_BufferSize - pRngBuffer->m_WritePos);
 		bcopy (buffer, &pRngBuffer->m_pBuffer[pRngBuffer->m_WritePos], bytesput);
@@ -215,7 +188,7 @@ int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 
 		if (posTemp == pRngBuffer->m_BufferSize)
 	    {
-		    /* We need to wrap, and perhaps put some more chars */
+		    /* åˆ°è¾¾ç¼“å†²åŒºæœ«å°¾åå›ç»•ï¼›è‹¥ä»æœ‰å¯ç”¨ç©ºé—´ï¼Œåˆ™ç»§ç»­å†™å…¥ã€‚ */
 
 		    bytes2 = min(nbytes-bytesput, readPos-1);
 		    bcopy (buffer+bytesput, pRngBuffer->m_pBuffer, bytes2);
@@ -233,13 +206,9 @@ int rngBufPut (P_RING_BUFFER_INFO pRngBuffer, unsigned char *buffer, unsigned in
 
 
 /*
-	»ñÈ¡»·ĞÎ»º³åÇøÖĞµÄÊ£Óà¿Õ¼ä
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-·µ»ØÖµ:
-	>=0  Ê£Óà¿Õ¼ä³¤¶È
-	-1   ²ÎÊı´íÎó
-*/
+ * æŸ¥è¯¢ç¯å½¢ç¼“å†²åŒºå½“å‰å¯å†™å…¥çš„å­—èŠ‚æ•°ã€‚
+ * è¿”å›å¯ç”¨ç©ºé—´å¤§å°ï¼›ç¯å½¢ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶è¿”å› -1ã€‚
+ */
 int rngFreeBytes(P_RING_BUFFER_INFO pRngBuffer)
 {
 	int n;
@@ -260,13 +229,9 @@ int rngFreeBytes(P_RING_BUFFER_INFO pRngBuffer)
 
 
 /*
-	»ñÈ¡»·ĞÎ»º³åÇøÖĞµÄ¿Õ¼ä´óĞ¡
-²ÎÊı:
-	rngBuf -- »·ĞÎ»º³åÇø¾ä±ú
-·µ»ØÖµ:
-	>=0  ´æ´¢¿Õ¼ä´óĞ¡
-	-1   ²ÎÊı´íÎó
-*/
+ * æŸ¥è¯¢ç¯å½¢ç¼“å†²åŒºå½“å‰å·²å­˜å‚¨çš„å­—èŠ‚æ•°ã€‚
+ * è¿”å›å·²å­˜å‚¨çš„æ•°æ®é•¿åº¦ï¼›ç¯å½¢ç¼“å†²åŒºæŒ‡é’ˆä¸ºç©ºæ—¶è¿”å› -1ã€‚
+ */
 int rngNBytes(P_RING_BUFFER_INFO pRngBuffer)
 {
 	int n;
